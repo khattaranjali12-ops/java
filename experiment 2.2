@@ -1,0 +1,218 @@
+import java.io.*;
+import java.util.*;
+
+// Part b: Student class for Serialization/Deserialization
+class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int studentID;
+    String name;
+    double grade;
+
+    public Student(int studentID, String name, double grade) {
+        this.studentID = studentID;
+        this.name = name;
+        this.grade = grade;
+    }
+
+    @Override
+    public String toString() {
+        return "StudentID: " + studentID + ", Name: " + name + ", Grade: " + grade;
+    }
+}
+
+// Part c: Employee class for File Handling
+class Employee implements Serializable {
+    private static final long serialVersionUID = 1L;
+    int id;
+    String name;
+    String designation;
+    double salary;
+
+    public Employee(int id, String name, String designation, double salary) {
+        this.id = id;
+        this.name = name;
+        this.designation = designation;
+        this.salary = salary;
+    }
+
+    @Override
+    public String toString() {
+        return "ID: " + id + ", Name: " + name + ", Designation: " + designation + ", Salary: " + salary;
+    }
+}
+
+public class Main {
+    static Scanner sc = new Scanner(System.in);
+    static final String EMPLOYEE_FILE = "employees.dat";
+
+    public static void main(String[] args) {
+        while (true) {
+            System.out.println("\n--- Java Features Demo Menu ---");
+            System.out.println("1. Sum of Integers Using Autoboxing and Unboxing");
+            System.out.println("2. Serialize and Deserialize a Student Object");
+            System.out.println("3. Employee Management System (File Handling)");
+            System.out.println("4. Exit");
+            System.out.print("Enter your choice: ");
+            int choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1:
+                    sumOfIntegers();
+                    break;
+                case 2:
+                    studentSerialization();
+                    break;
+                case 3:
+                    employeeManagement();
+                    break;
+                case 4:
+                    System.out.println("Exiting Program...");
+                    System.exit(0);
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+
+    // Part a: Autoboxing and Unboxing
+    static void sumOfIntegers() {
+        System.out.println("\nEnter integers separated by space:");
+        String line = sc.nextLine();
+        String[] parts = line.split("\\s+");
+        List<Integer> numbers = new ArrayList<>();
+
+        for (String part : parts) {
+            try {
+                // Parsing string to int and autoboxing into Integer
+                Integer num = Integer.parseInt(part);
+                numbers.add(num);
+            } catch (NumberFormatException e) {
+                System.out.println(part + " is not a valid integer. Skipping...");
+            }
+        }
+
+        int sum = 0;
+        for (Integer num : numbers) {
+            // Unboxing Integer to int
+            sum += num;
+        }
+
+        System.out.println("Sum of integers: " + sum);
+    }
+
+    // Part b: Serialization and Deserialization
+    static void studentSerialization() {
+        System.out.print("\nEnter Student ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter Student Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Student Grade: ");
+        double grade = sc.nextDouble();
+
+        Student student = new Student(id, name, grade);
+
+        // Serialize
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream("student.dat"))) {
+            oos.writeObject(student);
+            System.out.println("Student object serialized successfully.");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+
+        // Deserialize
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("student.dat"))) {
+            Student deserializedStudent = (Student) ois.readObject();
+            System.out.println("Deserialized Student: " + deserializedStudent);
+        } catch (IOException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Part c: Employee Management System using File Handling
+    static void employeeManagement() {
+        while (true) {
+            System.out.println("\n--- Employee Management ---");
+            System.out.println("1. Add Employee");
+            System.out.println("2. Display All Employees");
+            System.out.println("3. Back to Main Menu");
+            System.out.print("Enter choice: ");
+            int choice = sc.nextInt();
+            sc.nextLine(); // consume newline
+
+            switch (choice) {
+                case 1:
+                    addEmployee();
+                    break;
+                case 2:
+                    displayEmployees();
+                    break;
+                case 3:
+                    return;
+                default:
+                    System.out.println("Invalid choice! Try again.");
+            }
+        }
+    }
+
+    static void addEmployee() {
+        System.out.print("Enter Employee ID: ");
+        int id = sc.nextInt();
+        sc.nextLine();
+        System.out.print("Enter Employee Name: ");
+        String name = sc.nextLine();
+        System.out.print("Enter Designation: ");
+        String designation = sc.nextLine();
+        System.out.print("Enter Salary: ");
+        double salary = sc.nextDouble();
+
+        Employee emp = new Employee(id, name, designation, salary);
+
+        // Append employee to file
+        try (FileOutputStream fos = new FileOutputStream(EMPLOYEE_FILE, true);
+             AppendableObjectOutputStream oos = new AppendableObjectOutputStream(fos)) {
+            oos.writeObject(emp);
+            System.out.println("Employee added successfully.");
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    static void displayEmployees() {
+        File file = new File(EMPLOYEE_FILE);
+        if (!file.exists()) {
+            System.out.println("No employees found.");
+            return;
+        }
+
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            System.out.println("\n--- Employee Records ---");
+            while (true) {
+                Employee emp = (Employee) ois.readObject();
+                System.out.println(emp);
+            }
+        } catch (EOFException e) {
+            // End of file reached
+        } catch (IOException | ClassNotFoundException e) {
+            e.printStackTrace();
+        }
+    }
+}
+
+// Helper class to append objects to an existing file
+class AppendableObjectOutputStream extends ObjectOutputStream {
+    public AppendableObjectOutputStream(OutputStream out) throws IOException {
+        super(out);
+    }
+
+    @Override
+    protected void writeStreamHeader() throws IOException {
+        File file = new File("employees.dat");
+        if (file.length() == 0) {
+            super.writeStreamHeader(); // write header if file is empty
+        } else {
+            reset(); // do not write header if appending
+        }
+    }
+}
